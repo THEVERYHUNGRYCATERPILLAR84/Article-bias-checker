@@ -1,0 +1,2 @@
+# VerityLens uses only the Python 3 standard library (zero external runtime dependencies).
+# This file is included so hosting platforms like Render auto-detect the Python runtime.

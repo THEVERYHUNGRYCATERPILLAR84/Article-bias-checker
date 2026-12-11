@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VerityLens — News Bias, Framing &amp; Readability Analyzer</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <circle cx="12.5" cy="12.5" r="8.5" stroke="currentColor" stroke-width="2.4" />
+            <path d="M19 19L25 25" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M8.5 12.5H16.5M12.5 8.5V16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-name">VerityLens</h1>
+          <p class="brand-sub">News Bias, Framing &amp; Readability Analyzer</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Analysis mode">
+        <button id="tab-single" class="mode-tab active" role="tab" aria-selected="true" data-mode="single">
+          Single Article
+        </button>
+        <button id="tab-compare" class="mode-tab" role="tab" aria-selected="false" data-mode="compare">
+          Compare Two Articles
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-methodology" class="btn btn-ghost btn-sm" type="button">
+          Methodology
+        </button>
+        <button id="btn-theme" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle color theme">
+          <span id="theme-label">Dark Mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="error-banner" class="alert-banner hidden" role="alert">
+      <span id="error-text"></span>
+      <button id="error-close" class="icon-btn" type="button" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <!-- ==================== SINGLE ARTICLE VIEW ==================== -->
+    <section id="view-single" class="view-section">
+      <div class="card input-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="section-title">Analyze an Article</h2>
+            <p class="muted">Paste any news story, op-ed, or essay — or load a sample below to inspect linguistic bias and readability.</p>
+          </div>
+          <div class="input-tools">
+            <label class="btn btn-ghost btn-sm file-label">
+              Upload .txt/.md
+              <input id="file-upload" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
+            </label>
+            <button id="btn-toggle-url" class="btn btn-ghost btn-sm" type="button">Import URL</button>
+          </div>
+        </div>
+
+        <div id="url-panel" class="url-panel hidden">
+          <input id="url-input" type="url" class="text-input" placeholder="https://example.com/news-article" />
+          <button id="btn-fetch-url" class="btn btn-secondary btn-sm" type="button">Fetch Article</button>
+        </div>
+
+        <div class="sample-bar">
+          <span class="sample-label">Try a sample:</span>
+          <div id="sample-pills" class="sample-pills"></div>
+        </div>
+
+        <div class="field-group">
+          <label for="article-title" class="field-label">Headline <span class="optional">(optional — enables clickbait &amp; framing gap check)</span></label>
+          <input id="article-title" type="text" class="text-input" placeholder="e.g., City Council Approves Peak-Hour Congestion Charge" />
+        </div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label for="article-text" class="field-label">Article Text</label>
+            <span id="live-counts" class="muted mono-sm">0 words · 0 characters</span>
+          </div>
+          <textarea
+            id="article-text"
+            class="text-area"
+            rows="8"
+            placeholder="Paste article paragraphs here..."
+          ></textarea>
+        </div>
+
+        <div class="form-footer">
+          <button id="btn-analyze" class="btn btn-primary" type="button">
+            Analyze Article
+          </button>
+          <button id="btn-clear" class="btn btn-ghost" type="button">Clear</button>
+          <span id="analyze-status" class="muted status-text"></span>
+        </div>
+      </div>
+
+      <!-- SINGLE ARTICLE RESULTS -->
+      <div id="single-results" class="results-stack hidden">
+        <!-- Verdict & Export Banner -->
+        <div class="card verdict-card">
+          <div class="verdict-main">
+            <div class="verdict-header">
+              <span id="verdict-badge" class="verdict-badge">—</span>
+              <h2 id="result-title" class="result-title">Analysis Report</h2>
+            </div>
+            <p id="verdict-summary" class="verdict-summary"></p>
+            <ul id="takeaways-list" class="takeaways-list"></ul>
+          </div>
+          <div class="verdict-actions">
+            <button id="btn-export-md" class="btn btn-secondary btn-sm" type="button">Export Markdown</button>
+            <button id="btn-export-json" class="btn btn-ghost btn-sm" type="button">Export JSON</button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Radial Gauges -->
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div id="gauge-objectivity" class="gauge-slot"></div>
+            <div class="kpi-meta">
+              <h3>Objectivity Index</h3>
+              <p class="muted">Composite journalistic neutrality (0–100)</p>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div id="gauge-subjectivity" class="gauge-slot"></div>
+            <div class="kpi-meta">
+              <h3>Subjectivity</h3>
+              <p class="muted">Opinionated &amp; loaded language signal</p>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div id="gauge-readability" class="gauge-slot"></div>
+            <div class="kpi-meta">
+              <h3>Flesch Reading Ease</h3>
+              <p id="kpi-readability-sub" class="muted">—</p>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div id="gauge-sourcing" class="gauge-slot"></div>
+            <div class="kpi-meta">
+              <h3>Sourcing &amp; Evidence</h3>
+              <p class="muted">Quotes, attributions &amp; figures</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Headline Framing Check -->
+        <div id="headline-audit-card" class="card headline-card hidden">
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title">Headline vs. Body Framing Check</h3>
+              <p id="headline-audit-title" class="headline-preview"></p>
+            </div>
+            <span id="headline-verdict-pill" class="pill">—</span>
+          </div>
+          <ul id="headline-signals" class="signal-list"></ul>
+        </div>
+
+        <!-- Main Analytical Workspace: Annotated Reader + Transparent Breakdown -->
+        <div class="two-col-asymmetric">
+          <div class="card reader-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">Interactive Annotated Text</h3>
+                <p class="muted">Click or hover highlighted phrases to inspect why each term was flagged.</p>
+              </div>
+            </div>
+
+            <div id="highlight-filters" class="filter-bar" role="group" aria-label="Highlight categories">
+              <button class="filter-chip active" data-cat="loaded" type="button">
+                <span class="swatch swatch-loaded"></span>Loaded <span class="chip-count" id="cnt-loaded">0</span>
+              </button>
+              <button class="filter-chip active" data-cat="subjective" type="button">
+                <span class="swatch swatch-subjective"></span>Subjective <span class="chip-count" id="cnt-subjective">0</span>
+              </button>
+              <button class="filter-chip active" data-cat="absolutist" type="button">
+                <span class="swatch swatch-absolutist"></span>Absolutist <span class="chip-count" id="cnt-absolutist">0</span>
+              </button>
+              <button class="filter-chip active" data-cat="hedge" type="button">
+                <span class="swatch swatch-hedge"></span>Hedging <span class="chip-count" id="cnt-hedge">0</span>
+              </button>
+              <button class="filter-chip active" data-cat="attribution" type="button">
+                <span class="swatch swatch-attribution"></span>Quotes &amp; Sources <span class="chip-count" id="cnt-attribution">0</span>
+              </button>
+            </div>
+
+            <div id="annotated-text" class="annotated-text"></div>
+
+            <div id="span-inspector" class="span-inspector">
+              <span class="muted">Select any highlighted phrase above to view its linguistic rationale.</span>
+            </div>
+          </div>
+
+          <div class="side-stack">
+            <div class="card">
+              <h3 class="card-title">Sentiment &amp; Emotional Intensity</h3>
+              <div class="tone-summary-row">
+                <span id="sentiment-label" class="tone-label">—</span>
+                <span id="sentiment-score" class="mono-pill">0.00</span>
+              </div>
+              <div id="polarity-meter" class="meter-slot"></div>
+              <div class="intensity-block">
+                <div class="label-row">
+                  <span class="small-label">Emotional Intensity</span>
+                  <span id="intensity-val" class="mono-sm">0 / 100</span>
+                </div>
+                <div class="bar-track">
+                  <div id="intensity-bar" class="bar-fill bar-amber" style="width: 0%"></div>
+                </div>
+                <p class="muted micro-note">Captures total emotional energy even when positive and negative words offset each other.</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">Objectivity Index Breakdown</h3>
+              <p class="muted micro-note">Transparent weighted sub-scores (no black box).</p>
+              <div id="components-breakdown" class="components-list"></div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">Loaded Language Categories</h3>
+              <div id="loaded-breakdown" class="breakdown-bars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sentence-by-Sentence Emotional Arc -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title">Sentence-by-Sentence Emotional &amp; Subjectivity Arc</h3>
+              <p class="muted">Track how tone and opinion density shift from opening lead to conclusion. Click any point to inspect the sentence.</p>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-dot dot-polarity"></i>Sentiment Polarity (-1 to +1)</span>
+              <span><i class="legend-dot dot-subjectivity"></i>Subjectivity (0 to 1)</span>
+            </div>
+          </div>
+          <div id="sentence-arc-chart" class="arc-chart-container"></div>
+          <div id="sentence-preview" class="sentence-preview">
+            <span class="muted">Hover or click a sentence node in the chart above to inspect it.</span>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Readability Suite + RAKE Keyphrases -->
+        <div class="two-col-equal">
+          <div class="card">
+            <h3 class="card-title">Readability &amp; Linguistic Complexity</h3>
+            <p id="readability-audience" class="muted micro-note"></p>
+            <div id="readability-table" class="metric-grid"></div>
+            <div class="sub-section">
+              <div class="label-row">
+                <span class="small-label">Sentence Length Distribution</span>
+                <span id="avg-sentence-len" class="mono-sm"></span>
+              </div>
+              <div id="sent-dist-bar" class="stacked-bar"></div>
+              <div id="sent-dist-legend" class="dist-legend"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Keyphrases (RAKE) &amp; Word Salience</h3>
+            <p class="muted micro-note">Extracted via Rapid Automatic Keyword Extraction (word degree / frequency co-occurrence).</p>
+            <div id="keyphrase-chips" class="keyphrase-chips"></div>
+            <div class="sub-section">
+              <span class="small-label">Top Content Words</span>
+              <div id="top-words-chart" class="word-bars"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== COMPARE TWO ARTICLES VIEW ==================== -->
+    <section id="view-compare" class="view-section hidden">
+      <div class="card input-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="section-title">Side-by-Side Framing Comparison</h2>
+            <p class="muted">Compare how two outlets or authors report on the same event.</p>
+          </div>
+          <button id="btn-load-pair" class="btn btn-secondary btn-sm" type="button">
+            Load Sample Pair (Same Story, Different Framing)
+          </button>
+        </div>
+
+        <div class="compare-inputs">
+          <div class="compare-col">
+            <label for="cmp-title-a" class="field-label">Article A — Label / Headline</label>
+            <input id="cmp-title-a" type="text" class="text-input" placeholder="e.g., Wire Report" />
+            <label for="cmp-text-a" class="field-label">Article A — Text</label>
+            <textarea id="cmp-text-a" class="text-area" rows="8" placeholder="Paste first article..."></textarea>
+          </div>
+          <div class="compare-col">
+            <label for="cmp-title-b" class="field-label">Article B — Label / Headline</label>
+            <input id="cmp-title-b" type="text" class="text-input" placeholder="e.g., Editorial Column" />
+            <label for="cmp-text-b" class="field-label">Article B — Text</label>
+            <textarea id="cmp-text-b" class="text-area" rows="8" placeholder="Paste second article..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button id="btn-compare" class="btn btn-primary" type="button">Compare Articles</button>
+          <button id="btn-compare-clear" class="btn btn-ghost" type="button">Clear Both</button>
+        </div>
+      </div>
+
+      <div id="compare-results" class="results-stack hidden">
+        <div class="card">
+          <h3 class="card-title">Comparison Summary</h3>
+          <ul id="compare-insights" class="takeaways-list"></ul>
+        </div>
+
+        <div class="two-col-equal">
+          <div class="card">
+            <h3 class="card-title">Head-to-Head Metrics</h3>
+            <div id="compare-bars" class="compare-bars"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Vocabulary Framing Overlap</h3>
+            <p class="muted micro-note">Which key terms both articles share vs. what each author emphasizes uniquely.</p>
+            <div id="vocab-overlap" class="vocab-overlap"></div>
+          </div>
+        </div>
+
+        <div class="two-col-equal">
+          <div class="card">
+            <div class="card-header-row">
+              <h3 id="cmp-reader-title-a" class="card-title">Article A Annotated</h3>
+              <span id="cmp-badge-a" class="mono-pill">—</span>
+            </div>
+            <div id="cmp-annotated-a" class="annotated-text compact-reader"></div>
+          </div>
+          <div class="card">
+            <div class="card-header-row">
+              <h3 id="cmp-reader-title-b" class="card-title">Article B Annotated</h3>
+              <span id="cmp-badge-b" class="mono-pill">—</span>
+            </div>
+            <div id="cmp-annotated-b" class="annotated-text compact-reader"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== METHODOLOGY MODAL ==================== -->
+  <div id="methodology-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h2 id="modal-title" class="section-title">How VerityLens Works</h2>
+        <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close methodology">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          VerityLens is built with <strong>transparent, rule-based and statistical NLP algorithms</strong> written from scratch in pure Python — every score traces directly back to explicit words, phrases, and mathematical formulas.
+        </p>
+        <h4>1. Objectivity Index (0–100)</h4>
+        <ul>
+          <li><strong>Neutral Framing (30%):</strong> Penalizes sensationalist, moralizing/partisan, and fear-based loaded language outside direct quotations.</li>
+          <li><strong>Editorial Restraint (25%):</strong> Tracks opinion markers (<em>"clearly"</em>, <em>"we must"</em>), first-person advocacy, prescriptive modals, and exclamation points.</li>
+          <li><strong>Emotional Moderation (20%):</strong> Combines negation-aware sentiment polarity and total emotional intensity.</li>
+          <li><strong>Sourcing &amp; Evidence (15%):</strong> Rewards direct quotes, journalistic attribution verbs (<em>"stated"</em>, <em>"reported"</em>), and statistical citations.</li>
+          <li><strong>Epistemic Balance (10%):</strong> Balances cautious hedging (<em>"suggests"</em>, <em>"approximately"</em>) against sweeping absolutist claims (<em>"always"</em>, <em>"guaranteed"</em>).</li>
+        </ul>
+        <h4>2. Negation &amp; Intensifier-Aware Sentiment</h4>
+        <p>
+          Weighted lexicon scoring tracks a 3-word negation window (flipping and dampening polarity for phrases like <em>"not effective"</em>) and scales scores with intensifiers (<em>"extremely"</em>) and downtoners (<em>"slightly"</em>). Crucially, it separates <strong>net polarity</strong> from <strong>emotional intensity</strong> so polarized articles don't masquerade as neutral.
+        </p>
+        <h4>3. Five Readability Indices + MATTR</h4>
+        <p>
+          Computes <strong>Flesch Reading Ease</strong>, <strong>Flesch-Kincaid Grade Level</strong>, <strong>Gunning Fog</strong>, <strong>Coleman-Liau</strong>, and <strong>SMOG</strong> using an orthographic syllable counter, plus <strong>Moving-Average Type-Token Ratio (MATTR)</strong> for length-independent vocabulary richness.
+        </p>
+        <h4>4. RAKE Keyphrase Extraction</h4>
+        <p>
+          Splits text into candidate phrases around stop words and punctuation, builds a word co-occurrence graph, and ranks phrases using <code>score(w) = deg(w) / freq(w)</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>VerityLens — Pure Python NLP + Interactive JavaScript Dashboard</span>
+      <span class="muted">Scores measure linguistic framing cues, not factual verification.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
